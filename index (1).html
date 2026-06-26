@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Classement Élo — Club d'Escrime</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+/* ===========================
+   TOKENS
+=========================== */
+:root {
+  --bg:        #0d0f14;
+  --bg2:       #13161e;
+  --bg3:       #1a1e2a;
+  --border:    #252a38;
+  --border2:   #2e3447;
+  --accent:    #c8a84b;
+  --accent2:   #e8c96a;
+  --text:      #e8eaf0;
+  --text2:     #8a91a8;
+  --text3:     #5a6077;
+  --green:     #3ecf6e;
+  --red:       #e05555;
+  --blue:      #5a8dee;
+  --font-display: 'Bebas Neue', sans-serif;
+  --font-body:    'Inter', sans-serif;
+  --font-mono:    'JetBrains Mono', monospace;
+  --radius:   8px;
+  --radius-lg: 16px;
+  --shadow:   0 4px 24px rgba(0,0,0,.45);
+}
+
+/* ===========================
+   RESET & BASE
+=========================== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+button { cursor: pointer; border: none; background: none; font: inherit; }
+input, select, textarea { font: inherit; }
+a { color: var(--accent); text-decoration: none; }
+
+/* ===========================
+   HEADER
+=========================== */
+.site-header {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(13,15,20,.92);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+}
+.header-inner {
+  max-width: 1200px; margin: 0 auto;
+  display: flex; align-items: center; gap: 24px;
+  padding: 0 24px; height: 64px;
+}
+.header-brand {
+  display: flex; align-items: center; gap: 12px;
+  flex-shrink: 0;
+}
+.brand-icon {
+  font-size: 28px; line-height: 1;
+  filter: drop-shadow(0 0 8px var(--accent));
+}
+.brand-name {
+  font-family: var(--font-display);
+  font-size: 20px; letter-spacing: .08em;
+  color: var(--accent);
+  line-height: 1;
+}
+.brand-sub {
+  font-size: 11px; color: var(--text3);
+  letter-spacing: .12em; text-transform: uppercase;
+}
+.main-nav {
+  display: flex; gap: 4px; margin-left: auto;
+}
+.nav-btn {
+  padding: 7px 18px; border-radius: 6px;
+  font-size: 13px; font-weight: 500; letter-spacing: .03em;
+  color: var(--text2);
+  transition: color .18s, background .18s;
+}
+.nav-btn:hover { color: var(--text); background: var(--bg3); }
+.nav-btn.active { color: var(--accent); background: rgba(200,168,75,.1); }
+.burger { display: none; font-size: 22px; color: var(--text2); margin-left: auto; }
+
+/* ===========================
+   MAIN LAYOUT
+=========================== */
+.main-content {
+  max-width: 1200px; margin: 0 auto;
+  padding: 40px 24px 80px;
+}
+.page { display: none; }
+.page.active { display: block; }
+
+/* ===========================
+   PAGE HEADER
+=========================== */
+.page-header {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; margin-bottom: 32px; flex-wrap: wrap;
+}
+.page-title {
+  font-family: var(--font-display);
+  font-size: clamp(32px, 5vw, 52px);
+  letter-spacing: .05em;
+  line-height: 1;
+}
+.accent { color: var(--accent); }
+
+/* ===========================
+   FILTER BAR
+=========================== */
+.filter-bar { display: flex; gap: 10px; flex-wrap: wrap; }
+.select-pill, .input-search, .input-date, .input-score, .input-text {
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 8px 14px;
+  outline: none;
+  transition: border-color .18s;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.select-pill {
+  padding-right: 32px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M0 0l6 8 6-8z' fill='%235a6077'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+.input-search { width: 200px; }
+.input-search::placeholder { color: var(--text3); }
+.select-pill:focus, .input-search:focus, .input-date:focus,
+.input-score:focus, .input-text:focus { border-color: var(--accent); }
+
+/* ===========================
+   RANKING TABLE
+=========================== */
+.ranking-table-wrapper { overflow-x: auto; border-radius: var(--radius-lg); border: 1px solid var(--border); }
+.ranking-table { width: 100%; border-collapse: collapse; }
+.ranking-table thead { background: var(--bg3); }
+.ranking-table th {
+  padding: 14px 18px;
+  text-align: left;
+  font-size: 11px; font-weight: 600;
+  letter-spacing: .1em; text-transform: uppercase;
+  color: var(--text3);
+  border-bottom: 1px solid var(--border);
+}
+.ranking-table td {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.ranking-table tbody tr:last-child td { border-bottom: none; }
+.ranking-table tbody tr { transition: background .14s; }
+.ranking-table tbody tr:hover { background: var(--bg3); }
+
+.rank-num {
+  font-family: var(--font-display);
+  font-size: 22px; color: var(--text3);
+  line-height: 1;
+}
+.rank-num.gold   { color: var(--accent); }
+.rank-num.silver { color: #a8b0c0; }
+.rank-num.bronze { color: #b87c4c; }
+
+.player-cell { display: flex; align-items: center; gap: 12px; }
+.player-avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--bg3); border: 1.5px solid var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; font-weight: 600; color: var(--accent);
+  flex-shrink: 0;
+}
+.player-name  { font-weight: 600; }
+.player-since { font-size: 11px; color: var(--text3); }
+
+.badge {
+  display: inline-block; padding: 3px 10px;
+  border-radius: 20px; font-size: 11px; font-weight: 600;
+  letter-spacing: .06em; text-transform: uppercase;
+}
+.badge-fleuret { background: rgba(90,141,238,.15); color: var(--blue);   border: 1px solid rgba(90,141,238,.3); }
+.badge-epee    { background: rgba(62,207,110,.12);  color: var(--green);  border: 1px solid rgba(62,207,110,.28); }
+.badge-sabre   { background: rgba(200,168,75,.12);  color: var(--accent); border: 1px solid rgba(200,168,75,.28); }
+
+.elo-val { font-family: var(--font-mono); font-size: 18px; font-weight: 600; }
+.elo-high { color: var(--accent2); }
+.elo-mid  { color: var(--text); }
+.elo-low  { color: var(--text2); }
+
+.trend { font-family: var(--font-mono); font-size: 13px; font-weight: 600; }
+.trend-up   { color: var(--green); }
+.trend-down { color: var(--red); }
+.trend-flat { color: var(--text3); }
+
+.record { font-family: var(--font-mono); font-size: 13px; }
+.record-wins   { color: var(--green); }
+.record-losses { color: var(--red); }
+
+.winrate-cell { min-width: 100px; }
+.winrate-bar-bg {
+  background: var(--bg3); border-radius: 4px; height: 6px;
+  overflow: hidden; margin-top: 4px;
+}
+.winrate-bar-fill {
+  height: 100%; border-radius: 4px;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  transition: width .4s ease;
+}
+.winrate-pct { font-family: var(--font-mono); font-size: 12px; color: var(--text2); }
+
+/* ===========================
+   MATCH FORM
+=========================== */
+.match-form-wrapper {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: 32px;
+  align-items: start;
+}
+.match-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 28px;
+  display: flex; flex-direction: column; gap: 24px;
+}
+.match-players {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px;
+}
+.player-side { display: flex; flex-direction: column; gap: 8px; }
+.player-side label { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--text3); }
+.select-player { width: 100%; }
+.player-elo-preview {
+  font-family: var(--font-mono); font-size: 22px; font-weight: 600;
+  color: var(--accent); text-align: center;
+}
+.vs-divider {
+  font-family: var(--font-display); font-size: 28px;
+  color: var(--text3); letter-spacing: .1em;
+  text-align: center;
+}
+.match-meta { display: flex; gap: 16px; flex-wrap: wrap; }
+.meta-field { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 130px; }
+.meta-field label { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--text3); }
+.input-date, .input-score { width: 100%; }
+
+.winner-select { display: flex; flex-direction: column; gap: 10px; }
+.winner-select label { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--text3); }
+.winner-btns { display: flex; gap: 10px; }
+.winner-btn {
+  flex: 1; padding: 12px;
+  border: 1.5px solid var(--border2);
+  border-radius: var(--radius); font-weight: 600; font-size: 14px;
+  color: var(--text2); background: var(--bg3);
+  transition: all .18s;
+}
+.winner-btn:hover { border-color: var(--accent); color: var(--accent); }
+.winner-btn.selected { border-color: var(--accent); color: var(--accent); background: rgba(200,168,75,.12); box-shadow: 0 0 0 3px rgba(200,168,75,.15); }
+.draw-btn { flex: 0.6; font-size: 12px; }
+
+.elo-preview-box {
+  background: var(--bg3); border: 1px solid var(--border2);
+  border-radius: var(--radius); padding: 16px 20px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.elo-preview-title { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--text3); }
+.elo-preview-row { display: flex; justify-content: space-between; align-items: center; }
+.delta { font-family: var(--font-mono); font-weight: 700; font-size: 16px; }
+
+.btn-primary {
+  background: var(--accent); color: #0d0f14;
+  font-weight: 700; font-size: 15px; letter-spacing: .04em;
+  padding: 13px 24px; border-radius: var(--radius);
+  transition: background .18s, transform .1s;
+  width: 100%;
+}
+.btn-primary:hover { background: var(--accent2); transform: translateY(-1px); }
+.btn-primary:active { transform: translateY(0); }
+.btn-danger {
+  background: rgba(224,85,85,.12); color: var(--red);
+  border: 1px solid rgba(224,85,85,.3);
+  font-weight: 600; font-size: 14px;
+  padding: 11px 22px; border-radius: var(--radius);
+  margin-top: 8px; width: 100%;
+  transition: background .18s;
+}
+.btn-danger:hover { background: rgba(224,85,85,.22); }
+
+.recent-matches { display: flex; flex-direction: column; gap: 12px; }
+.section-title {
+  font-family: var(--font-display); font-size: 22px;
+  letter-spacing: .05em; color: var(--text2);
+  margin-bottom: 4px;
+}
+.match-entry {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 6px;
+  animation: slideIn .25s ease;
+}
+@keyframes slideIn { from { opacity:0; transform: translateY(-8px); } to { opacity:1; transform: translateY(0); } }
+.match-entry-top { display: flex; justify-content: space-between; align-items: center; }
+.match-entry-players { font-weight: 600; font-size: 14px; }
+.match-entry-players .winner-name { color: var(--accent); }
+.match-entry-meta { font-size: 11px; color: var(--text3); }
+.match-entry-deltas { display: flex; gap: 16px; font-family: var(--font-mono); font-size: 12px; }
+.match-entry-delete {
+  color: var(--text3); font-size: 14px;
+  padding: 2px 6px; border-radius: 4px;
+  transition: color .14s, background .14s;
+}
+.match-entry-delete:hover { color: var(--red); background: rgba(224,85,85,.1); }
+
+/* ===========================
+   ESCRIMEURS GRID
+=========================== */
+.escrimeurs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+.escrimeur-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 24px;
+  display: flex; flex-direction: column; gap: 12px;
+  cursor: pointer; transition: border-color .18s, transform .18s;
+  animation: fadeIn .2s ease;
+}
+@keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+.escrimeur-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.card-top { display: flex; align-items: center; gap: 14px; }
+.card-avatar {
+  width: 48px; height: 48px; border-radius: 50%;
+  background: var(--bg3); border: 2px solid var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; font-weight: 700; color: var(--accent);
+  flex-shrink: 0;
+}
+.card-info { flex: 1; min-width: 0; }
+.card-name { font-weight: 700; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-elo { font-family: var(--font-mono); font-size: 13px; color: var(--text2); }
+.card-elo span { color: var(--accent); font-size: 18px; font-weight: 700; }
+.card-stats { display: flex; gap: 16px; }
+.card-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: 1; }
+.card-stat-val { font-family: var(--font-mono); font-weight: 700; font-size: 18px; }
+.card-stat-lbl { font-size: 10px; color: var(--text3); letter-spacing: .08em; text-transform: uppercase; }
+.card-stat-val.green { color: var(--green); }
+.card-stat-val.red   { color: var(--red); }
+
+/* ===========================
+   STATS PAGE
+=========================== */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px; margin-bottom: 40px;
+}
+.stat-card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 24px;
+}
+.stat-card.big .stat-value {
+  font-family: var(--font-display); font-size: 42px;
+  color: var(--accent); line-height: 1.1; margin-top: 4px;
+}
+.stat-label { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--text3); }
+.stats-section { margin-bottom: 48px; }
+.stats-section .section-title { margin-bottom: 20px; }
+canvas { width: 100% !important; border-radius: var(--radius); }
+.chart-controls { margin-bottom: 16px; }
+
+.h2h-table { border-collapse: collapse; border-radius: var(--radius); overflow: hidden; font-size: 13px; }
+.h2h-table th, .h2h-table td { padding: 10px 14px; border: 1px solid var(--border); text-align: center; }
+.h2h-table th { background: var(--bg3); color: var(--text3); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.h2h-table td:first-child { text-align: left; font-weight: 600; }
+.h2h-win  { color: var(--green); font-weight: 700; }
+.h2h-loss { color: var(--red); }
+.h2h-self { background: var(--bg3); color: var(--text3); }
+.h2h-scroll { overflow-x: auto; }
+
+/* ===========================
+   EMPTY STATE
+=========================== */
+.empty-state {
+  text-align: center; padding: 64px 24px;
+  color: var(--text3);
+}
+.empty-icon { font-size: 48px; display: block; margin-bottom: 16px; }
+.empty-state p { line-height: 1.8; }
+.empty-state strong { color: var(--text2); }
+
+/* ===========================
+   MODAL
+=========================== */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 200;
+  background: rgba(0,0,0,.7); backdrop-filter: blur(6px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px;
+}
+.modal {
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: var(--radius-lg); width: 100%; max-width: 460px;
+  box-shadow: var(--shadow);
+  animation: modalIn .2s ease;
+}
+@keyframes modalIn { from { opacity:0; transform: scale(.95) translateY(16px); } to { opacity:1; transform: none; } }
+.modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 24px 28px 0;
+}
+.modal-header h2 { font-family: var(--font-display); font-size: 24px; letter-spacing: .05em; }
+.modal-close { color: var(--text3); font-size: 20px; padding: 4px 8px; border-radius: 4px; transition: color .14s; }
+.modal-close:hover { color: var(--text); }
+.modal-body { padding: 24px 28px 28px; display: flex; flex-direction: column; gap: 20px; }
+.form-group { display: flex; flex-direction: column; gap: 8px; }
+.form-group label { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text3); }
+.input-text, .form-group .select-pill { width: 100%; }
+#save-escrimeur { margin-top: 4px; width: 100%; }
+
+/* ===========================
+   TOAST
+=========================== */
+.toast {
+  position: fixed; bottom: 28px; right: 28px; z-index: 300;
+  background: var(--bg3); border: 1px solid var(--border2);
+  color: var(--text); padding: 14px 22px; border-radius: var(--radius);
+  font-size: 14px; font-weight: 500;
+  box-shadow: var(--shadow);
+  opacity: 0; transform: translateY(12px);
+  transition: opacity .25s, transform .25s;
+  pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+.toast.toast-success { border-color: rgba(62,207,110,.4); }
+.toast.toast-error   { border-color: rgba(224,85,85,.4); }
+
+/* ===========================
+   RESPONSIVE
+=========================== */
+@media (max-width: 900px) {
+  .match-form-wrapper { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  .main-nav { display: none; position: absolute; top: 64px; left: 0; right: 0; flex-direction: column; background: var(--bg2); border-bottom: 1px solid var(--border); padding: 12px; gap: 4px; z-index: 99; }
+  .main-nav.open { display: flex; }
+  .burger { display: block; }
+  .match-players { grid-template-columns: 1fr; }
+  .vs-divider { display: none; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .page-title { font-size: 32px; }
+  .header-inner { padding: 0 16px; }
+  .main-content { padding: 24px 16px 60px; }
+  .match-card { padding: 20px; }
+}
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-brand">
+        <span class="brand-icon">⚔</span>
+        <div>
+          <div class="brand-name">Classement Élo</div>
+          <div class="brand-sub">Club d'Escrime</div>
+        </div>
+      </div>
+      <nav class="main-nav" id="main-nav">
+        <button class="nav-btn active" data-page="classement">Classement</button>
+        <button class="nav-btn" data-page="match">Saisir un match</button>
+        <button class="nav-btn" data-page="escrimeurs">Escrimeurs</button>
+        <button class="nav-btn" data-page="statistiques">Statistiques</button>
+      </nav>
+      <button class="burger" id="burger" aria-label="Menu">☰</button>
+    </div>
+  </header>
+
+  <main class="main-content">
+
+    <!-- PAGE : CLASSEMENT -->
+    <section class="page active" id="page-classement">
+      <div class="page-header">
+        <h1 class="page-title">Classement <span class="accent">Élo</span></h1>
+        <div class="filter-bar">
+          <select id="filter-arme" class="select-pill">
+            <option value="all">Toutes armes</option>
+            <option value="fleuret">Fleuret</option>
+            <option value="epee">Épée</option>
+            <option value="sabre">Sabre</option>
+          </select>
+          <input type="text" id="search-escrimeur" class="input-search" placeholder="Rechercher…" />
+        </div>
+      </div>
+      <div class="ranking-table-wrapper">
+        <table class="ranking-table" id="ranking-table">
+          <thead>
+            <tr>
+              <th class="col-rank">#</th>
+              <th class="col-name">Escrimeur</th>
+              <th class="col-arme">Arme</th>
+              <th class="col-elo">Élo</th>
+              <th class="col-trend">Évolution</th>
+              <th class="col-record">V / D</th>
+              <th class="col-winrate">% Vic.</th>
+            </tr>
+          </thead>
+          <tbody id="ranking-body"></tbody>
+        </table>
+        <div class="empty-state" id="empty-classement" style="display:none">
+          <span class="empty-icon">🤺</span>
+          <p>Aucun escrimeur enregistré.<br/>Commencez par en ajouter dans l'onglet <strong>Escrimeurs</strong>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE : SAISIR UN MATCH -->
+    <section class="page" id="page-match">
+      <div class="page-header">
+        <h1 class="page-title">Saisir un <span class="accent">Match</span></h1>
+      </div>
+      <div class="match-form-wrapper">
+        <div class="match-card">
+          <div class="match-players">
+            <div class="player-side">
+              <label>Escrimeur A</label>
+              <select id="player-a" class="select-player select-pill"></select>
+              <div class="player-elo-preview" id="elo-a">— pts</div>
+            </div>
+            <div class="vs-divider">VS</div>
+            <div class="player-side">
+              <label>Escrimeur B</label>
+              <select id="player-b" class="select-player select-pill"></select>
+              <div class="player-elo-preview" id="elo-b">— pts</div>
+            </div>
+          </div>
+          <div class="match-meta">
+            <div class="meta-field">
+              <label>Arme</label>
+              <select id="match-arme" class="select-pill">
+                <option value="fleuret">Fleuret</option>
+                <option value="epee">Épée</option>
+                <option value="sabre">Sabre</option>
+              </select>
+            </div>
+            <div class="meta-field">
+              <label>Date</label>
+              <input type="date" id="match-date" class="input-date" />
+            </div>
+            <div class="meta-field">
+              <label>Score (opt.)</label>
+              <input type="text" id="match-score" class="input-score" placeholder="ex: 15-9" />
+            </div>
+          </div>
+          <div class="winner-select">
+            <label>Vainqueur</label>
+            <div class="winner-btns">
+              <button class="winner-btn" id="win-a" data-winner="a">Victoire A</button>
+              <button class="winner-btn draw-btn" id="win-draw" data-winner="draw">Nul</button>
+              <button class="winner-btn" id="win-b" data-winner="b">Victoire B</button>
+            </div>
+          </div>
+          <div class="elo-preview-box" id="elo-preview-box" style="display:none">
+            <div class="elo-preview-title">Aperçu des changements Élo</div>
+            <div class="elo-preview-row">
+              <span id="preview-name-a">—</span>
+              <span id="preview-delta-a" class="delta">—</span>
+            </div>
+            <div class="elo-preview-row">
+              <span id="preview-name-b">—</span>
+              <span id="preview-delta-b" class="delta">—</span>
+            </div>
+          </div>
+          <button class="btn-primary" id="submit-match">Enregistrer le match</button>
+        </div>
+
+        <div class="recent-matches">
+          <h2 class="section-title">Derniers matchs</h2>
+          <div id="recent-matches-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE : ESCRIMEURS -->
+    <section class="page" id="page-escrimeurs">
+      <div class="page-header">
+        <h1 class="page-title">Gestion des <span class="accent">Escrimeurs</span></h1>
+        <button class="btn-primary" id="open-add-modal" style="width:auto">+ Ajouter</button>
+      </div>
+      <div class="escrimeurs-grid" id="escrimeurs-grid"></div>
+      <div class="empty-state" id="empty-escrimeurs" style="display:none">
+        <span class="empty-icon">👤</span>
+        <p>Aucun escrimeur. Cliquez sur <strong>+ Ajouter</strong> pour commencer.</p>
+      </div>
+    </section>
+
+    <!-- PAGE : STATISTIQUES -->
+    <section class="page" id="page-statistiques">
+      <div class="page-header">
+        <h1 class="page-title"><span class="accent">Statistiques</span> du Club</h1>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card big">
+          <div class="stat-label">Matchs disputés</div>
+          <div class="stat-value" id="stat-total-matchs">0</div>
+        </div>
+        <div class="stat-card big">
+          <div class="stat-label">Escrimeurs actifs</div>
+          <div class="stat-value" id="stat-total-escrimeurs">0</div>
+        </div>
+        <div class="stat-card big">
+          <div class="stat-label">Meilleur Élo</div>
+          <div class="stat-value" id="stat-best-elo">—</div>
+        </div>
+        <div class="stat-card big">
+          <div class="stat-label">Plus de victoires</div>
+          <div class="stat-value" id="stat-most-wins">—</div>
+        </div>
+      </div>
+      <div class="stats-section">
+        <h2 class="section-title">Évolution Élo dans le temps</h2>
+        <div class="chart-controls">
+          <select id="chart-player-select" class="select-pill"></select>
+        </div>
+        <canvas id="elo-chart" height="300"></canvas>
+        <div class="empty-state" id="empty-chart" style="display:none">
+          <span class="empty-icon">📈</span>
+          <p>Pas encore de données de matchs.</p>
+        </div>
+      </div>
+      <div class="stats-section">
+        <h2 class="section-title">Répartition par arme</h2>
+        <canvas id="arme-chart" height="260"></canvas>
+      </div>
+      <div class="stats-section">
+        <h2 class="section-title">Tableau des face-à-face</h2>
+        <div id="h2h-table-wrapper"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL : Ajouter/Modifier Escrimeur -->
+  <div class="modal-overlay" id="modal-escrimeur" style="display:none">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-title">Ajouter un escrimeur</h2>
+        <button class="modal-close" id="close-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Prénom & Nom</label>
+          <input type="text" id="form-name" class="input-text" placeholder="Marie Dupont" />
+        </div>
+        <div class="form-group">
+          <label>Arme principale</label>
+          <select id="form-arme" class="select-pill">
+            <option value="fleuret">Fleuret</option>
+            <option value="epee">Épée</option>
+            <option value="sabre">Sabre</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Élo de départ</label>
+          <input type="number" id="form-elo" class="input-text" value="1200" min="800" max="3000" />
+        </div>
+        <div class="form-group">
+          <label>Emoji / Initiales (avatar)</label>
+          <input type="text" id="form-avatar" class="input-text" placeholder="🤺 ou MD" maxlength="4" />
+        </div>
+        <input type="hidden" id="form-id" value="" />
+        <button class="btn-primary" id="save-escrimeur">Enregistrer</button>
+        <button class="btn-danger" id="delete-escrimeur" style="display:none">Supprimer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+//  DATA MODULE — Persistence via localStorage
+// ============================================================
+const DB = {
+  KEYS: {
+    escrimeurs: 'escrime_escrimeurs',
+    matchs:     'escrime_matchs',
+  },
+
+  getEscrimeurs() {
+    const raw = localStorage.getItem(this.KEYS.escrimeurs);
+    return raw ? JSON.parse(raw) : [];
+  },
+  saveEscrimeurs(list) {
+    localStorage.setItem(this.KEYS.escrimeurs, JSON.stringify(list));
+  },
+  addEscrimeur({ name, arme, elo = 1200, avatar = '' }) {
+    const list = this.getEscrimeurs();
+    const e = {
+      id:      crypto.randomUUID(),
+      name,
+      arme,
+      elo:     parseInt(elo, 10),
+      eloInit: parseInt(elo, 10),
+      avatar:  avatar || name.slice(0, 2).toUpperCase(),
+      since:   new Date().toISOString().slice(0, 10),
+      wins:    0,
+      losses:  0,
+      draws:   0,
+    };
+    list.push(e);
+    this.saveEscrimeurs(list);
+    return e;
+  },
+  updateEscrimeur(id, fields) {
+    const list = this.getEscrimeurs();
+    const idx  = list.findIndex(e => e.id === id);
+    if (idx === -1) return null;
+    Object.assign(list[idx], fields);
+    this.saveEscrimeurs(list);
+    return list[idx];
+  },
+  deleteEscrimeur(id) {
+    let list = this.getEscrimeurs();
+    list = list.filter(e => e.id !== id);
+    this.saveEscrimeurs(list);
+    let matchs = this.getMatchs();
+    matchs = matchs.filter(m => m.playerA !== id && m.playerB !== id);
+    this.saveMatchs(matchs);
+  },
+  getEscrimeur(id) {
+    return this.getEscrimeurs().find(e => e.id === id) || null;
+  },
+
+  getMatchs() {
+    const raw = localStorage.getItem(this.KEYS.matchs);
+    return raw ? JSON.parse(raw) : [];
+  },
+  saveMatchs(list) {
+    localStorage.setItem(this.KEYS.matchs, JSON.stringify(list));
+  },
+  addMatch({ playerA, playerB, winner, arme, score = '', date = '' }) {
+    const matchs = this.getMatchs();
+    const m = {
+      id:      crypto.randomUUID(),
+      playerA, playerB, winner, arme, score,
+      date:    date || new Date().toISOString().slice(0, 10),
+      createdAt: Date.now(),
+      eloA_before: 0, eloB_before: 0,
+      eloA_after:  0, eloB_after:  0,
+      deltaA: 0, deltaB: 0,
+    };
+    matchs.unshift(m);
+    this.saveMatchs(matchs);
+    return m;
+  },
+  updateMatchElo(id, fields) {
+    const matchs = this.getMatchs();
+    const idx = matchs.findIndex(m => m.id === id);
+    if (idx !== -1) Object.assign(matchs[idx], fields);
+    this.saveMatchs(matchs);
+  },
+  deleteMatch(id) {
+    const matchs = this.getMatchs();
+    const m = matchs.find(m => m.id === id);
+    if (!m) return;
+    this.updateEscrimeur(m.playerA, { elo: m.eloA_before });
+    this.updateEscrimeur(m.playerB, { elo: m.eloB_before });
+    if (m.winner === 'a') {
+      this.updateEscrimeurStat(m.playerA, 'wins', -1);
+      this.updateEscrimeurStat(m.playerB, 'losses', -1);
+    } else if (m.winner === 'b') {
+      this.updateEscrimeurStat(m.playerB, 'wins', -1);
+      this.updateEscrimeurStat(m.playerA, 'losses', -1);
+    } else {
+      this.updateEscrimeurStat(m.playerA, 'draws', -1);
+      this.updateEscrimeurStat(m.playerB, 'draws', -1);
+    }
+    const filtered = matchs.filter(x => x.id !== id);
+    this.saveMatchs(filtered);
+  },
+  updateEscrimeurStat(id, field, delta) {
+    const e = this.getEscrimeur(id);
+    if (!e) return;
+    this.updateEscrimeur(id, { [field]: Math.max(0, (e[field] || 0) + delta) });
+  },
+  getMatchsBetween(idA, idB) {
+    return this.getMatchs().filter(
+      m => (m.playerA === idA && m.playerB === idB) ||
+           (m.playerA === idB && m.playerB === idA)
+    );
+  },
+  getEloHistory(playerId) {
+    const matchs = this.getMatchs()
+      .filter(m => m.playerA === playerId || m.playerB === playerId)
+      .sort((a, b) => a.createdAt - b.createdAt);
+    return matchs.map(m => ({
+      date: m.date,
+      elo:  m.playerA === playerId ? m.eloA_after : m.eloB_after,
+    }));
+  },
+};
+
+// ============================================================
+//  ELO MODULE
+// ============================================================
+const ELO = {
+  K: 32,
+  expected(rA, rB) {
+    return 1 / (1 + Math.pow(10, (rB - rA) / 400));
+  },
+  newRating(rating, expected, score) {
+    return Math.round(rating + this.K * (score - expected));
+  },
+  calculate(rA, rB, winner) {
+    const eA = this.expected(rA, rB);
+    const eB = this.expected(rB, rA);
+    let sA, sB;
+    if (winner === 'a')      { sA = 1;   sB = 0; }
+    else if (winner === 'b') { sA = 0;   sB = 1; }
+    else                     { sA = 0.5; sB = 0.5; }
+    const newA = this.newRating(rA, eA, sA);
+    const newB = this.newRating(rB, eB, sB);
+    return { newA, newB, deltaA: newA - rA, deltaB: newB - rB };
+  },
+  preview(playerA, playerB, winner) {
+    if (!playerA || !playerB || !winner) return null;
+    const result = this.calculate(playerA.elo, playerB.elo, winner);
+    return { nameA: playerA.name, nameB: playerB.name, deltaA: result.deltaA, deltaB: result.deltaB };
+  },
+  applyMatch(matchId, playerA, playerB, winner) {
+    const result = this.calculate(playerA.elo, playerB.elo, winner);
+    DB.updateEscrimeur(playerA.id, { elo: result.newA });
+    DB.updateEscrimeur(playerB.id, { elo: result.newB });
+    if (winner === 'a') {
+      DB.updateEscrimeurStat(playerA.id, 'wins', 1);
+      DB.updateEscrimeurStat(playerB.id, 'losses', 1);
+    } else if (winner === 'b') {
+      DB.updateEscrimeurStat(playerB.id, 'wins', 1);
+      DB.updateEscrimeurStat(playerA.id, 'losses', 1);
+    } else {
+      DB.updateEscrimeurStat(playerA.id, 'draws', 1);
+      DB.updateEscrimeurStat(playerB.id, 'draws', 1);
+    }
+    DB.updateMatchElo(matchId, {
+      eloA_before: playerA.elo,
+      eloB_before: playerB.elo,
+      eloA_after:  result.newA,
+      eloB_after:  result.newB,
+      deltaA:      result.deltaA,
+      deltaB:      result.deltaB,
+    });
+  },
+};
+
+// ============================================================
+//  CHARTS MODULE
+// ============================================================
+const CHARTS = {
+  eloChart: null,
+  armeChart: null,
+
+  ARME_COLORS: {
+    fleuret: '#5a8dee',
+    epee:    '#3ecf6e',
+    sabre:   '#c8a84b',
+  },
+
+  initEloChart() {
+    const ctx = document.getElementById('elo-chart').getContext('2d');
+    this.eloChart = new Chart(ctx, {
+      type: 'line',
+      data: { labels: [], datasets: [] },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#1a1e2a',
+            borderColor: '#2e3447',
+            borderWidth: 1,
+            titleColor: '#e8eaf0',
+            bodyColor: '#8a91a8',
+          },
+        },
+        scales: {
+          x: { ticks: { color: '#5a6077' }, grid: { color: '#252a38' } },
+          y: { ticks: { color: '#5a6077' }, grid: { color: '#252a38' } },
+        },
+      },
+    });
+  },
+
+  initArmeChart() {
+    const ctx = document.getElementById('arme-chart').getContext('2d');
+    this.armeChart = new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Fleuret', 'Épée', 'Sabre'],
+        datasets: [{
+          data: [0, 0, 0],
+          backgroundColor: ['rgba(90,141,238,.7)', 'rgba(62,207,110,.7)', 'rgba(200,168,75,.7)'],
+          borderColor:      ['#5a8dee', '#3ecf6e', '#c8a84b'],
+          borderWidth: 2,
+        }],
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: {
+            labels: { color: '#8a91a8', padding: 20, font: { size: 13 } },
+          },
+          tooltip: {
+            backgroundColor: '#1a1e2a',
+            borderColor: '#2e3447',
+            borderWidth: 1,
+            titleColor: '#e8eaf0',
+            bodyColor: '#8a91a8',
+          },
+        },
+        cutout: '60%',
+      },
+    });
+  },
+
+  updateEloChart(playerId) {
+    if (!this.eloChart) this.initEloChart();
+    const history = DB.getEloHistory(playerId);
+    const player  = DB.getEscrimeur(playerId);
+    const emptyEl = document.getElementById('empty-chart');
+
+    if (!history.length) {
+      emptyEl.style.display = 'block';
+      document.getElementById('elo-chart').style.display = 'none';
+      return;
+    }
+    emptyEl.style.display = 'none';
+    document.getElementById('elo-chart').style.display = '';
+
+    const startElo = player ? player.eloInit : 1200;
+    const labels = ['Départ', ...history.map(h => h.date)];
+    const data   = [startElo, ...history.map(h => h.elo)];
+
+    this.eloChart.data.labels = labels;
+    this.eloChart.data.datasets = [{
+      label: player ? player.name : 'Élo',
+      data,
+      borderColor: '#c8a84b',
+      backgroundColor: 'rgba(200,168,75,.08)',
+      pointBackgroundColor: '#c8a84b',
+      pointRadius: 4,
+      tension: 0.3,
+      fill: true,
+    }];
+    this.eloChart.update();
+  },
+
+  updateArmeChart() {
+    if (!this.armeChart) this.initArmeChart();
+    const escrimeurs = DB.getEscrimeurs();
+    const counts = { fleuret: 0, epee: 0, sabre: 0 };
+    escrimeurs.forEach(e => { if (counts[e.arme] !== undefined) counts[e.arme]++; });
+    this.armeChart.data.datasets[0].data = [counts.fleuret, counts.epee, counts.sabre];
+    this.armeChart.update();
+  },
+};
+
+// ============================================================
+//  UI HELPERS
+// ============================================================
+function toast(msg, type = 'success') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `toast toast-${type} show`;
+  setTimeout(() => { el.className = 'toast'; }, 3000);
+}
+
+function armeBadge(arme) {
+  const labels = { fleuret: 'Fleuret', epee: 'Épée', sabre: 'Sabre' };
+  return `<span class="badge badge-${arme}">${labels[arme] || arme}</span>`;
+}
+
+function deltaHtml(d) {
+  if (d > 0) return `<span class="trend trend-up">+${d}</span>`;
+  if (d < 0) return `<span class="trend trend-down">${d}</span>`;
+  return `<span class="trend trend-flat">±0</span>`;
+}
+
+function winrate(e) {
+  const total = e.wins + e.losses + e.draws;
+  return total ? Math.round((e.wins / total) * 100) : 0;
+}
+
+// ============================================================
+//  RENDER FUNCTIONS
+// ============================================================
+
+function renderRanking() {
+  const arme   = document.getElementById('filter-arme').value;
+  const search = document.getElementById('search-escrimeur').value.toLowerCase().trim();
+  let list = DB.getEscrimeurs()
+    .filter(e => arme === 'all' || e.arme === arme)
+    .filter(e => !search || e.name.toLowerCase().includes(search))
+    .sort((a, b) => b.elo - a.elo);
+
+  const tbody   = document.getElementById('ranking-body');
+  const emptyEl = document.getElementById('empty-classement');
+  const table   = document.getElementById('ranking-table');
+
+  if (!list.length) {
+    table.style.display = 'none';
+    emptyEl.style.display = 'block';
+    return;
+  }
+  table.style.display = '';
+  emptyEl.style.display = 'none';
+
+  // compute trend = sum of deltas in last 5 matchs
+  const allMatchs = DB.getMatchs();
+  const trend = (id) => {
+    const recent = allMatchs
+      .filter(m => m.playerA === id || m.playerB === id)
+      .slice(0, 5);
+    return recent.reduce((acc, m) => acc + (m.playerA === id ? m.deltaA : m.deltaB), 0);
+  };
+
+  tbody.innerHTML = list.map((e, i) => {
+    const rank = i + 1;
+    const rankClass = rank === 1 ? 'gold' : rank === 2 ? 'silver' : rank === 3 ? 'bronze' : '';
+    const t = trend(e.id);
+    const wr = winrate(e);
+    const eloClass = e.elo >= 1400 ? 'elo-high' : e.elo >= 1100 ? 'elo-mid' : 'elo-low';
+    return `
+      <tr>
+        <td><span class="rank-num ${rankClass}">${rank}</span></td>
+        <td>
+          <div class="player-cell">
+            <div class="player-avatar">${e.avatar}</div>
+            <div>
+              <div class="player-name">${e.name}</div>
+              <div class="player-since">Depuis ${e.since}</div>
+            </div>
+          </div>
+        </td>
+        <td>${armeBadge(e.arme)}</td>
+        <td><span class="elo-val ${eloClass}">${e.elo}</span></td>
+        <td>${deltaHtml(t)}</td>
+        <td>
+          <span class="record record-wins">${e.wins}V</span>
+          <span class="record" style="color:var(--text3)"> / </span>
+          <span class="record record-losses">${e.losses}D</span>
+        </td>
+        <td class="winrate-cell">
+          <div class="winrate-pct">${wr}%</div>
+          <div class="winrate-bar-bg"><div class="winrate-bar-fill" style="width:${wr}%"></div></div>
+        </td>
+      </tr>`;
+  }).join('');
+}
+
+function renderPlayerSelects() {
+  const escrimeurs = DB.getEscrimeurs();
+  const opts = escrimeurs.length
+    ? escrimeurs.map(e => `<option value="${e.id}">${e.name} (${e.elo})</option>`).join('')
+    : '<option value="">Aucun escrimeur</option>';
+
+  ['player-a', 'player-b'].forEach(id => {
+    const sel = document.getElementById(id);
+    sel.innerHTML = opts;
+  });
+  updateEloPreviewDisplay();
+  updateEloPreviewBox();
+}
+
+function updateEloPreviewDisplay() {
+  const idA = document.getElementById('player-a').value;
+  const idB = document.getElementById('player-b').value;
+  const eA = DB.getEscrimeur(idA);
+  const eB = DB.getEscrimeur(idB);
+  document.getElementById('elo-a').textContent = eA ? `${eA.elo} pts` : '— pts';
+  document.getElementById('elo-b').textContent = eB ? `${eB.elo} pts` : '— pts';
+}
+
+let selectedWinner = null;
+
+function updateEloPreviewBox() {
+  const idA = document.getElementById('player-a').value;
+  const idB = document.getElementById('player-b').value;
+  const pA  = DB.getEscrimeur(idA);
+  const pB  = DB.getEscrimeur(idB);
+  const box = document.getElementById('elo-preview-box');
+
+  if (!pA || !pB || !selectedWinner || idA === idB) {
+    box.style.display = 'none';
+    return;
+  }
+  const preview = ELO.preview(pA, pB, selectedWinner);
+  if (!preview) { box.style.display = 'none'; return; }
+
+  box.style.display = 'flex';
+  document.getElementById('preview-name-a').textContent = preview.nameA;
+  document.getElementById('preview-name-b').textContent = preview.nameB;
+
+  const dA = document.getElementById('preview-delta-a');
+  const dB = document.getElementById('preview-delta-b');
+  dA.textContent = (preview.deltaA >= 0 ? '+' : '') + preview.deltaA;
+  dA.style.color = preview.deltaA >= 0 ? 'var(--green)' : 'var(--red)';
+  dB.textContent = (preview.deltaB >= 0 ? '+' : '') + preview.deltaB;
+  dB.style.color = preview.deltaB >= 0 ? 'var(--green)' : 'var(--red)';
+}
+
+function renderRecentMatches() {
+  const matchs     = DB.getMatchs().slice(0, 20);
+  const escrimeurs = DB.getEscrimeurs();
+  const getName    = id => { const e = escrimeurs.find(x => x.id === id); return e ? e.name : '?'; };
+  const container  = document.getElementById('recent-matches-list');
+
+  if (!matchs.length) {
+    container.innerHTML = '<div class="empty-state" style="padding:32px 0"><span class="empty-icon" style="font-size:32px">📋</span><p>Aucun match enregistré.</p></div>';
+    return;
+  }
+
+  container.innerHTML = matchs.map(m => {
+    const nA = getName(m.playerA);
+    const nB = getName(m.playerB);
+    const winnerName = m.winner === 'draw' ? 'Nul'
+      : m.winner === 'a' ? nA : nB;
+    const armeLabels = { fleuret: 'Fleuret', epee: 'Épée', sabre: 'Sabre' };
+    return `
+      <div class="match-entry">
+        <div class="match-entry-top">
+          <div class="match-entry-players">
+            <span class="${m.winner === 'a' ? 'winner-name' : ''}">${nA}</span>
+            <span style="color:var(--text3)"> vs </span>
+            <span class="${m.winner === 'b' ? 'winner-name' : ''}">${nB}</span>
+            ${m.score ? `<span style="color:var(--text3);font-size:12px"> · ${m.score}</span>` : ''}
+          </div>
+          <button class="match-entry-delete" data-id="${m.id}" title="Supprimer">✕</button>
+        </div>
+        <div class="match-entry-meta">${m.date} · ${armeLabels[m.arme] || m.arme} · <strong style="color:var(--accent)">${winnerName}</strong></div>
+        <div class="match-entry-deltas">
+          <span style="color:${m.deltaA >= 0 ? 'var(--green)' : 'var(--red)'}">${nA}: ${m.deltaA >= 0 ? '+' : ''}${m.deltaA}</span>
+          <span style="color:${m.deltaB >= 0 ? 'var(--green)' : 'var(--red)'}">${nB}: ${m.deltaB >= 0 ? '+' : ''}${m.deltaB}</span>
+        </div>
+      </div>`;
+  }).join('');
+
+  container.querySelectorAll('.match-entry-delete').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      if (!confirm('Supprimer ce match et annuler les changements Élo ?')) return;
+      DB.deleteMatch(btn.dataset.id);
+      renderAll();
+      toast('Match supprimé', 'error');
+    });
+  });
+}
+
+function renderEscrimeurs() {
+  const list    = DB.getEscrimeurs();
+  const grid    = document.getElementById('escrimeurs-grid');
+  const emptyEl = document.getElementById('empty-escrimeurs');
+
+  if (!list.length) {
+    grid.innerHTML = '';
+    grid.style.display = 'none';
+    emptyEl.style.display = 'block';
+    return;
+  }
+  grid.style.display = '';
+  emptyEl.style.display = 'none';
+
+  grid.innerHTML = list.map(e => {
+    const wr = winrate(e);
+    return `
+      <div class="escrimeur-card" data-id="${e.id}">
+        <div class="card-top">
+          <div class="card-avatar">${e.avatar}</div>
+          <div class="card-info">
+            <div class="card-name">${e.name}</div>
+            <div class="card-elo">Élo : <span>${e.elo}</span></div>
+          </div>
+          ${armeBadge(e.arme)}
+        </div>
+        <div class="card-stats">
+          <div class="card-stat">
+            <div class="card-stat-val green">${e.wins}</div>
+            <div class="card-stat-lbl">Victoires</div>
+          </div>
+          <div class="card-stat">
+            <div class="card-stat-val red">${e.losses}</div>
+            <div class="card-stat-lbl">Défaites</div>
+          </div>
+          <div class="card-stat">
+            <div class="card-stat-val">${e.draws}</div>
+            <div class="card-stat-lbl">Nuls</div>
+          </div>
+          <div class="card-stat">
+            <div class="card-stat-val" style="color:var(--accent)">${wr}%</div>
+            <div class="card-stat-lbl">% Vic.</div>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+
+  grid.querySelectorAll('.escrimeur-card').forEach(card => {
+    card.addEventListener('click', () => openEditModal(card.dataset.id));
+  });
+}
+
+function renderStats() {
+  const escrimeurs = DB.getEscrimeurs();
+  const matchs     = DB.getMatchs();
+
+  document.getElementById('stat-total-matchs').textContent    = matchs.length;
+  document.getElementById('stat-total-escrimeurs').textContent = escrimeurs.length;
+
+  const best = escrimeurs.slice().sort((a,b) => b.elo - a.elo)[0];
+  document.getElementById('stat-best-elo').textContent = best ? `${best.elo}` : '—';
+
+  const mostWins = escrimeurs.slice().sort((a,b) => b.wins - a.wins)[0];
+  document.getElementById('stat-most-wins').textContent = mostWins ? `${mostWins.wins}` : '—';
+
+  // Player select for elo chart
+  const sel = document.getElementById('chart-player-select');
+  const prev = sel.value;
+  sel.innerHTML = escrimeurs.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
+  if (prev && escrimeurs.find(e => e.id === prev)) sel.value = prev;
+
+  if (sel.value) CHARTS.updateEloChart(sel.value);
+  else {
+    document.getElementById('empty-chart').style.display = 'block';
+    document.getElementById('elo-chart').style.display = 'none';
+  }
+
+  CHARTS.updateArmeChart();
+  renderH2H();
+}
+
+function renderH2H() {
+  const escrimeurs = DB.getEscrimeurs();
+  const wrapper    = document.getElementById('h2h-table-wrapper');
+
+  if (escrimeurs.length < 2) {
+    wrapper.innerHTML = '<p style="color:var(--text3);font-size:13px">Ajoutez au moins 2 escrimeurs.</p>';
+    return;
+  }
+
+  const header = '<th></th>' + escrimeurs.map(e => `<th>${e.name.split(' ')[0]}</th>`).join('');
+  const rows = escrimeurs.map(eA => {
+    const cells = escrimeurs.map(eB => {
+      if (eA.id === eB.id) return '<td class="h2h-self">—</td>';
+      const ms = DB.getMatchsBetween(eA.id, eB.id);
+      if (!ms.length) return '<td style="color:var(--text3)">-</td>';
+      let wA = 0, wB = 0;
+      ms.forEach(m => {
+        const aIsA = m.playerA === eA.id;
+        if (m.winner === 'draw') return;
+        if ((m.winner === 'a' && aIsA) || (m.winner === 'b' && !aIsA)) wA++;
+        else wB++;
+      });
+      const cls = wA > wB ? 'h2h-win' : wA < wB ? 'h2h-loss' : '';
+      return `<td class="${cls}">${wA}-${wB}</td>`;
+    }).join('');
+    return `<tr><td>${eA.name.split(' ')[0]}</td>${cells}</tr>`;
+  }).join('');
+
+  wrapper.innerHTML = `<div class="h2h-scroll"><table class="h2h-table"><thead><tr>${header}</tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function renderAll() {
+  renderRanking();
+  renderPlayerSelects();
+  renderRecentMatches();
+  renderEscrimeurs();
+  renderStats();
+}
+
+// ============================================================
+//  MODAL
+// ============================================================
+function openAddModal() {
+  document.getElementById('modal-title').textContent = 'Ajouter un escrimeur';
+  document.getElementById('form-name').value   = '';
+  document.getElementById('form-arme').value   = 'fleuret';
+  document.getElementById('form-elo').value    = '1200';
+  document.getElementById('form-avatar').value = '';
+  document.getElementById('form-id').value     = '';
+  document.getElementById('delete-escrimeur').style.display = 'none';
+  document.getElementById('modal-escrimeur').style.display  = 'flex';
+}
+
+function openEditModal(id) {
+  const e = DB.getEscrimeur(id);
+  if (!e) return;
+  document.getElementById('modal-title').textContent = 'Modifier l'escrimeur';
+  document.getElementById('form-name').value   = e.name;
+  document.getElementById('form-arme').value   = e.arme;
+  document.getElementById('form-elo').value    = e.elo;
+  document.getElementById('form-avatar').value = e.avatar;
+  document.getElementById('form-id').value     = e.id;
+  document.getElementById('delete-escrimeur').style.display = 'block';
+  document.getElementById('modal-escrimeur').style.display  = 'flex';
+}
+
+function closeModal() {
+  document.getElementById('modal-escrimeur').style.display = 'none';
+}
+
+// ============================================================
+//  APP INIT & EVENT LISTENERS
+// ============================================================
+document.addEventListener('DOMContentLoaded', () => {
+
+  // Set today's date as default
+  document.getElementById('match-date').value = new Date().toISOString().slice(0, 10);
+
+  // Navigation
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('page-' + btn.dataset.page).classList.add('active');
+      document.getElementById('main-nav').classList.remove('open');
+      if (btn.dataset.page === 'statistiques') renderStats();
+    });
+  });
+
+  // Burger
+  document.getElementById('burger').addEventListener('click', () => {
+    document.getElementById('main-nav').classList.toggle('open');
+  });
+
+  // Filters
+  document.getElementById('filter-arme').addEventListener('change', renderRanking);
+  document.getElementById('search-escrimeur').addEventListener('input', renderRanking);
+
+  // Player selects
+  document.getElementById('player-a').addEventListener('change', () => {
+    updateEloPreviewDisplay();
+    updateEloPreviewBox();
+  });
+  document.getElementById('player-b').addEventListener('change', () => {
+    updateEloPreviewDisplay();
+    updateEloPreviewBox();
+  });
+
+  // Winner buttons
+  document.querySelectorAll('.winner-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.winner-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedWinner = btn.dataset.winner;
+      updateEloPreviewBox();
+    });
+  });
+
+  // Submit match
+  document.getElementById('submit-match').addEventListener('click', () => {
+    const idA    = document.getElementById('player-a').value;
+    const idB    = document.getElementById('player-b').value;
+    const arme   = document.getElementById('match-arme').value;
+    const date   = document.getElementById('match-date').value;
+    const score  = document.getElementById('match-score').value.trim();
+    const winner = selectedWinner;
+
+    if (!idA || !idB) return toast('Sélectionnez deux escrimeurs.', 'error');
+    if (idA === idB)  return toast('Les deux escrimeurs doivent être différents.', 'error');
+    if (!winner)      return toast('Choisissez un vainqueur.', 'error');
+
+    const pA = DB.getEscrimeur(idA);
+    const pB = DB.getEscrimeur(idB);
+    if (!pA || !pB) return toast('Escrimeur introuvable.', 'error');
+
+    const match = DB.addMatch({ playerA: idA, playerB: idB, winner, arme, score, date });
+    ELO.applyMatch(match.id, pA, pB, winner);
+
+    // Reset
+    selectedWinner = null;
+    document.querySelectorAll('.winner-btn').forEach(b => b.classList.remove('selected'));
+    document.getElementById('match-score').value = '';
+    document.getElementById('elo-preview-box').style.display = 'none';
+
+    renderAll();
+    toast('Match enregistré ✓');
+  });
+
+  // Modal
+  document.getElementById('open-add-modal').addEventListener('click', openAddModal);
+  document.getElementById('close-modal').addEventListener('click', closeModal);
+  document.getElementById('modal-escrimeur').addEventListener('click', e => {
+    if (e.target === e.currentTarget) closeModal();
+  });
+
+  document.getElementById('save-escrimeur').addEventListener('click', () => {
+    const id     = document.getElementById('form-id').value;
+    const name   = document.getElementById('form-name').value.trim();
+    const arme   = document.getElementById('form-arme').value;
+    const elo    = parseInt(document.getElementById('form-elo').value, 10);
+    const avatar = document.getElementById('form-avatar').value.trim();
+
+    if (!name) return toast('Le nom est requis.', 'error');
+    if (isNaN(elo) || elo < 800 || elo > 3000) return toast('Élo invalide (800–3000).', 'error');
+
+    if (id) {
+      DB.updateEscrimeur(id, { name, arme, avatar: avatar || name.slice(0,2).toUpperCase() });
+      toast('Escrimeur modifié ✓');
+    } else {
+      DB.addEscrimeur({ name, arme, elo, avatar });
+      toast('Escrimeur ajouté ✓');
+    }
+    closeModal();
+    renderAll();
+  });
+
+  document.getElementById('delete-escrimeur').addEventListener('click', () => {
+    const id = document.getElementById('form-id').value;
+    if (!id) return;
+    if (!confirm('Supprimer cet escrimeur et tous ses matchs ?')) return;
+    DB.deleteEscrimeur(id);
+    closeModal();
+    renderAll();
+    toast('Escrimeur supprimé', 'error');
+  });
+
+  // Elo chart player select
+  document.getElementById('chart-player-select').addEventListener('change', e => {
+    CHARTS.updateEloChart(e.target.value);
+  });
+
+  // Initial render
+  renderAll();
+});
+</script>
+</body>
+</html>
